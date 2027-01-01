@@ -1,5 +1,5 @@
-const CACHE='taqat-v1';
-const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png'];
+const CACHE='taqat-v2';
+const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./quran.json'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(SHELL); }).catch(function(){}));
@@ -25,9 +25,18 @@ self.addEventListener('fetch',function(e){
   e.respondWith(caches.match(req).then(function(r){ return r||fetch(req); }));
 });
 self.addEventListener('notificationclick',function(e){
+  var data=(e.notification&&e.notification.data)||{};
+  var key=data.key||null;
+  var done=(e.action==='done');
   e.notification.close();
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
-    for(var i=0;i<list.length;i++){ if('focus' in list[i]) return list[i].focus(); }
-    if(self.clients.openWindow) return self.clients.openWindow('./');
+    for(var i=0;i<list.length;i++){
+      if('focus' in list[i]){
+        try{ list[i].postMessage({done:(done&&key)?key:null,action:e.action||''}); }catch(err){}
+        return list[i].focus();
+      }
+    }
+    var url=(done&&key)?('./?done='+encodeURIComponent(key)):'./';
+    if(self.clients.openWindow) return self.clients.openWindow(url);
   }));
 });
